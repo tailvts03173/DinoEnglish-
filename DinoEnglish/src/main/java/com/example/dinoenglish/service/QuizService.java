@@ -41,9 +41,17 @@ public class QuizService {
     public QuizQuestion addQuestion(String lessonId, QuizQuestion question) {
         Lesson lesson = lessonRepository.findById(lessonId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài học!"));
+        // Câu hỏi không có đáp án đúng sẽ làm lỗi khi chấm bài, nên chặn ngay từ lúc thêm
+        if (question.getCorrectOption() == null || question.getCorrectOption().isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn đáp án đúng cho câu hỏi!");
+        }
+        question.setCorrectOption(question.getCorrectOption().trim());
         if (question.getId() == null || question.getId().isBlank()) question.setId(UUID.randomUUID().toString());
         if (lesson.getQuizQuestions() == null) lesson.setQuizQuestions(new ArrayList<>());
-        if (question.getOrderIndex() == null) question.setOrderIndex(lesson.getQuizQuestions().size() + 1);
+        // QuizQuestion mặc định orderIndex = 1 (không bao giờ null) nên coi <= 1 là "chưa đặt thứ tự" và đánh số tiếp theo
+        if (question.getOrderIndex() == null || question.getOrderIndex() <= 1) {
+            question.setOrderIndex(lesson.getQuizQuestions().size() + 1);
+        }
         lesson.getQuizQuestions().add(question);
         lessonRepository.save(lesson);
         return question;
@@ -65,7 +73,9 @@ public class QuizService {
 
         for (QuizQuestion q : questions) {
             String selected = answers.get(q.getId());
-            if (selected != null && selected.trim().equalsIgnoreCase(q.getCorrectOption().trim())) {
+            String correct = q.getCorrectOption();
+            // Bỏ qua câu hỏi cũ chưa có đáp án đúng thay vì làm cả bài bị lỗi 500
+            if (selected != null && correct != null && selected.trim().equalsIgnoreCase(correct.trim())) {
                 correctCount++;
             }
         }

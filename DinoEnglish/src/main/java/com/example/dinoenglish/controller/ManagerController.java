@@ -34,6 +34,11 @@ public class ManagerController {
         this.documentService = documentService;
     }
 
+    /** Checkbox được chọn khi tham số có mặt và không phải false/off. */
+    private static boolean isChecked(String param) {
+        return param != null && !param.equalsIgnoreCase("false") && !param.equalsIgnoreCase("off");
+    }
+
     /** Thông báo lỗi thân thiện: không để lộ lỗi thô của cơ sở dữ liệu ra giao diện. */
     private String friendlyError(Exception e, String deleteHint) {
         if (e instanceof IllegalArgumentException) {
@@ -73,9 +78,11 @@ public class ManagerController {
 
     @PostMapping("/courses/save")
     public String saveCourse(@ModelAttribute("course") Course course,
+                             @RequestParam(value = "active", required = false) String activeParam,
                              RedirectAttributes redirectAttributes) {
         try {
             if (course.getId() != null && course.getId().isBlank()) course.setId(null); // form mới gửi id rỗng
+            course.setActive(isChecked(activeParam)); // checkbox bỏ chọn thì không có tham số, nhưng Course mặc định active=true
             courseService.saveCourseFromForm(course);
             redirectAttributes.addFlashAttribute("successMessage", "Lưu khóa học thành công!");
         } catch (Exception e) {
@@ -143,9 +150,11 @@ public class ManagerController {
     @PostMapping("/lessons/save")
     public String saveLesson(@ModelAttribute("lesson") Lesson lesson,
                              @RequestParam("courseId") String courseId,
+                             @RequestParam(value = "active", required = false) String activeParam,
                              RedirectAttributes redirectAttributes) {
         try {
             if (lesson.getId() != null && lesson.getId().isBlank()) lesson.setId(null); // form mới gửi id rỗng
+            lesson.setActive(isChecked(activeParam)); // checkbox bỏ chọn thì không có tham số, nhưng Lesson mặc định active=true
             Course course = courseService.getCourseById(courseId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khóa học!"));
             lesson.setAudioUrl(UrlUtil.safeUrl(lesson.getAudioUrl()));
