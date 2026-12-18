@@ -15,11 +15,9 @@ import java.util.regex.Pattern;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final LoginAttemptService loginAttemptService;
 
-    public UserService(UserRepository userRepository, LoginAttemptService loginAttemptService) {
+    public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.loginAttemptService = loginAttemptService;
     }
 
     public Optional<User> findById(String id) {
@@ -38,10 +36,8 @@ public class UserService {
     private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9_.]{3,30}$");
     private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
     private static final Pattern PHONE = Pattern.compile("^[0-9+ .-]{8,20}$");
-    public static final int MIN_PASSWORD_LENGTH = 8;
+    public static final int MIN_PASSWORD_LENGTH = 6;
     public static final int MAX_PASSWORD_LENGTH = 72;
-    private static final int MAX_FULLNAME_LENGTH = 100;
-    private static final int MAX_AVATAR_URL_LENGTH = 500;
 
     /** Kiểm tra độ dài mật khẩu (không trim - khoảng trắng là ký tự hợp lệ). */
     public static void validatePassword(String password) {
@@ -69,7 +65,7 @@ public class UserService {
         if (normEmail.length() > 100 || !EMAIL.matcher(normEmail).matches()) {
             throw new IllegalArgumentException("Địa chỉ email không hợp lệ!");
         }
-        if (normFullName.length() > MAX_FULLNAME_LENGTH) {
+        if (normFullName.length() > 100) {
             throw new IllegalArgumentException("Họ tên quá dài!");
         }
         if (!normPhone.isEmpty() && !PHONE.matcher(normPhone).matches()) {
@@ -133,55 +129,25 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng!"));
 
         if (fullName != null && !fullName.isBlank()) {
-            String name = fullName.trim();
-            if (name.length() > MAX_FULLNAME_LENGTH) {
-                throw new IllegalArgumentException("Họ tên quá dài (tối đa " + MAX_FULLNAME_LENGTH + " ký tự)!");
-            }
-            user.setFullName(name);
+            user.setFullName(fullName.trim());
         }
         if (phone != null) {
-            String p = phone.trim();
-            if (!p.isEmpty() && !PHONE.matcher(p).matches()) {
-                throw new IllegalArgumentException("Số điện thoại không hợp lệ!");
-            }
-            user.setPhone(p.isEmpty() ? null : p);
+            user.setPhone(phone.trim());
         }
         if (avatarUrl != null && !avatarUrl.isBlank()) {
-            String avatar = avatarUrl.trim();
-            if (avatar.length() > MAX_AVATAR_URL_LENGTH) {
-                throw new IllegalArgumentException("Đường dẫn ảnh đại diện quá dài!");
-            }
-            user.setAvatarUrl(avatar);
+            user.setAvatarUrl(avatarUrl.trim());
         }
 
         return userRepository.save(user);
     }
 
-    /**
-     * Đổi mật khẩu. Nhập sai mật khẩu hiện tại đủ số lần quy định (cùng bộ đếm với đăng nhập, theo từng tài khoản)
-     * thì tạm khóa chức năng này, tránh việc session bị cướp rồi dò mật khẩu hiện tại.
-     * @return false nếu mật khẩu hiện tại sai
-     */
     public boolean changePassword(String userId, String currentPassword, String newPassword) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng!"));
 
-        String limitKey = "chpw:" + userId;
-        long lockMinutes = loginAttemptService.lockMinutesLeft(limitKey);
-        if (lockMinutes > 0) {
-            throw new IllegalArgumentException("Bạn đã nhập sai mật khẩu hiện tại quá nhiều lần. "
-                    + "Vui lòng thử lại sau " + lockMinutes + " phút.");
-        }
-
         if (!PasswordUtil.matches(currentPassword, user.getPassword())) {
-            LoginAttemptService.FailureResult fail = loginAttemptService.recordFailure(limitKey);
-            if (fail.locked()) {
-                throw new IllegalArgumentException("Bạn đã nhập sai mật khẩu hiện tại " + LoginAttemptService.MAX_FAILED
-                        + " lần. Chức năng đổi mật khẩu bị tạm khóa " + fail.lockMinutes() + " phút.");
-            }
             return false;
         }
-        loginAttemptService.reset(limitKey);
 
         validatePassword(newPassword);
         user.setPassword(PasswordUtil.hashPassword(newPassword));

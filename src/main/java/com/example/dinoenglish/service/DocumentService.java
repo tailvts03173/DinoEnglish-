@@ -21,25 +21,9 @@ public class DocumentService {
     private static final Comparator<DocumentResource> NEWEST_FIRST = Comparator.comparing(
             DocumentResource::getUploadedAt, Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()));
 
-    /** Tất cả tài liệu, kể cả của khóa học đang ẩn - dùng cho trang quản lý (manager/admin). */
     public List<DocumentResource> getAllDocuments() {
         List<DocumentResource> all = new ArrayList<>();
         for (Course c : courseRepository.findAll()) {
-            if (c.getDocuments() == null) continue;
-            for (DocumentResource d : c.getDocuments()) {
-                d.setCourse(c);
-                all.add(d);
-            }
-        }
-        all.sort(NEWEST_FIRST);
-        return all;
-    }
-
-    /** Chỉ tài liệu của khóa học đang hiển thị - dùng cho học viên (cùng quy tắc "ẩn" với phần còn lại của ứng dụng). */
-    public List<DocumentResource> getActiveDocuments() {
-        List<DocumentResource> all = new ArrayList<>();
-        for (Course c : courseRepository.findAll()) {
-            if (Boolean.FALSE.equals(c.getActive())) continue;
             if (c.getDocuments() == null) continue;
             for (DocumentResource d : c.getDocuments()) {
                 d.setCourse(c);

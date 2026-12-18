@@ -41,6 +41,7 @@ public class UserLearningController {
     private User getFreshUser(HttpSession session) {
         User sessionUser = (User) session.getAttribute(AuthInterceptor.SESSION_USER);
         if (sessionUser == null) return null;
+        gamificationService.resetBrokenStreaks();
         User fresh = userService.findById(sessionUser.getId()).orElse(sessionUser);
         session.setAttribute(AuthInterceptor.SESSION_USER, fresh);
         return fresh;
@@ -258,7 +259,7 @@ public class UserLearningController {
     @GetMapping("/documents")
     public String documents(HttpSession session, Model model) {
         User user = getFreshUser(session);
-        List<DocumentResource> documents = documentService.getActiveDocuments(); // học viên chỉ thấy tài liệu của khóa đang hiển thị
+        List<DocumentResource> documents = documentService.getAllDocuments();
         model.addAttribute("user", user);
         model.addAttribute("documents", documents);
         return "user/documents";
