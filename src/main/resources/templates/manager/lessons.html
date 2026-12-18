@@ -32,7 +32,7 @@
                     Quản Lý Bài Học: <span class="text-dino-dark-green" th:text="${course.title}">Tên Khóa</span>
                 </h2>
                 <div class="d-flex align-items-center gap-2 small">
-                    <span class="badge bg-success" th:text="${course.level.title}">Beginner (A1)</span>
+                    <span class="badge bg-success" th:if="${course.level != null}" th:text="${course.level.title}">Beginner (A1)</span>
                     <span class="text-muted"><span th:text="${lessons.size()}">4</span> bài học trong khóa này</span>
                 </div>
             </div>
@@ -66,25 +66,26 @@
                             <div class="text-secondary small text-truncate" style="max-width: 280px;" th:text="${l.description}">Mô tả...</div>
                         </td>
                         <td>
-                            <span class="badge bg-light text-dark border">
+                            <span class="badge bg-light text-dark border" th:if="${l.lessonType != null}">
                                 <i th:class="'fa-solid ' + ${l.lessonType.icon} + ' me-1 ' + ${l.lessonType.colorClass}"></i>
                                 <span th:text="${l.lessonType.title}">Từ vựng</span>
                             </span>
+                            <span class="badge bg-light text-muted border" th:if="${l.lessonType == null}">Chưa phân loại</span>
                         </td>
                         <td>
                             <!-- Shortcut to Vocabularies -->
                             <a th:href="@{'/manager/lessons/' + ${l.id} + '/vocabularies'}" class="btn btn-sm btn-outline-success rounded-pill me-1" title="Quản lý từ vựng">
-                                <i class="fa-solid fa-book-open me-1"></i> <span th:text="${l.vocabularies.size()}">6</span> Từ vựng
+                                <i class="fa-solid fa-book-open me-1"></i> <span th:text="${l.vocabularies != null ? l.vocabularies.size() : 0}">6</span> Từ vựng
                             </a>
                             <!-- Shortcut to Quizzes -->
                             <a th:href="@{'/manager/lessons/' + ${l.id} + '/quizzes'}" class="btn btn-sm btn-outline-warning rounded-pill" title="Quản lý câu hỏi Quiz">
-                                <i class="fa-solid fa-circle-question me-1"></i> <span th:text="${l.quizQuestions.size()}">5</span> Quiz
+                                <i class="fa-solid fa-circle-question me-1"></i> <span th:text="${l.quizQuestions != null ? l.quizQuestions.size() : 0}">5</span> Quiz
                             </a>
                         </td>
-                        <td class="text-warning fw-bold">+<span th:text="${l.xpReward}">20</span> XP</td>
+                        <td class="text-warning fw-bold">+<span th:text="${l.xpReward != null ? l.xpReward : 0}">20</span> XP</td>
                         <td>
-                            <span th:if="${l.active}" class="badge bg-success-subtle text-success">Hoạt động</span>
-                            <span th:if="${!l.active}" class="badge bg-secondary-subtle text-secondary">Ẩn</span>
+                            <span th:if="${l.active != false}" class="badge bg-success-subtle text-success">Hoạt động</span>
+                            <span th:if="${l.active == false}" class="badge bg-secondary-subtle text-secondary">Ẩn</span>
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
