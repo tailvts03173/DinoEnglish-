@@ -30,6 +30,10 @@ public class DataSeeder implements CommandLineRunner {
     private String adminPassword;
     @Value("${app.seed.manager-password:}")
     private String managerPassword;
+    @Value("${app.seed.sample-users:false}")
+    private boolean sampleUsers;
+    @Value("${app.seed.student-password:}")
+    private String studentPassword;
 
     private String passwordOrRandom(String configured, String label) {
         if (configured != null && !configured.isBlank()) return configured;
@@ -93,6 +97,9 @@ public class DataSeeder implements CommandLineRunner {
     private void seedUsers() {
         if (userRepository.count() > 0) return;
 
+        // Học viên mẫu chỉ được tạo khi app.seed.sample-users=true; mật khẩu lấy từ cấu hình hoặc sinh ngẫu nhiên
+        String studentPw = sampleUsers ? passwordOrRandom(studentPassword, "học viên mẫu") : "unused";
+
         // Admin Account
         User admin = User.builder()
                 .username("admin")
@@ -130,7 +137,7 @@ public class DataSeeder implements CommandLineRunner {
         // Student Accounts
         User student1 = User.builder()
                 .username("dino_learner")
-                .password(PasswordUtil.hashPassword("123456"))
+                .password(PasswordUtil.hashPassword(studentPw))
                 .fullName("Nguyễn Văn Học")
                 .email("student@dinoenglish.edu.vn")
                 .phone("0934567890")
@@ -146,7 +153,7 @@ public class DataSeeder implements CommandLineRunner {
 
         User student2 = User.builder()
                 .username("hieu_hoc")
-                .password(PasswordUtil.hashPassword("123456"))
+                .password(PasswordUtil.hashPassword(studentPw))
                 .fullName("Trần Thị Chăm Chỉ")
                 .email("chamchi@dinoenglish.edu.vn")
                 .phone("0945678901")
@@ -162,7 +169,7 @@ public class DataSeeder implements CommandLineRunner {
 
         User student3 = User.builder()
                 .username("anh_sao")
-                .password(PasswordUtil.hashPassword("123456"))
+                .password(PasswordUtil.hashPassword(studentPw))
                 .fullName("Lê Ánh Sao")
                 .email("anhsao@dinoenglish.edu.vn")
                 .phone("0956789012")
@@ -176,7 +183,11 @@ public class DataSeeder implements CommandLineRunner {
                 .lastStudyDate(com.example.dinoenglish.service.GamificationService.today().minusDays(1))
                 .build();
 
-        userRepository.saveAll(List.of(admin, manager, student1, student2, student3));
+        if (sampleUsers) {
+            userRepository.saveAll(List.of(admin, manager, student1, student2, student3));
+        } else {
+            userRepository.saveAll(List.of(admin, manager));
+        }
     }
 
     private void seedCoursesAndLessons() {
