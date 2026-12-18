@@ -1,167 +1,315 @@
-package com.example.dinoenglish.service;
+package com.example.dinoenglish.controller;
 
-import com.example.dinoenglish.model.Badge;
-import com.example.dinoenglish.model.User;
-import com.example.dinoenglish.model.UserBadge;
-import com.example.dinoenglish.model.UserStatus;
-import com.example.dinoenglish.repository.BadgeRepository;
-import com.example.dinoenglish.repository.UserBadgeRepository;
-import com.example.dinoenglish.repository.UserRepository;
-import com.example.dinoenglish.util.LevelUtil;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.stereotype.Service;
+import com.example.dinoenglish.config.AuthInterceptor;
+import com.example.dinoenglish.model.*;
+import com.example.dinoenglish.service.*;
+import com.example.dinoenglish.util.UrlUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.*;
 
-@Service
-public class GamificationService {
+@Controller
+@RequestMapping("/user")
+public class UserLearningController {
 
-    private final UserRepository userRepository;
-    private final BadgeRepository badgeRepository;
-    private final UserBadgeRepository userBadgeRepository;
-    private final MongoTemplate mongoTemplate;
+    private final UserService userService;
+    private final CourseService courseService;
+    private final LessonService lessonService;
+    private final QuizService quizService;
+    private final GamificationService gamificationService;
+    private final DocumentService documentService;
 
-    public GamificationService(UserRepository userRepository,
-                               BadgeRepository badgeRepository,
-                               UserBadgeRepository userBadgeRepository,
-                               MongoTemplate mongoTemplate) {
-        this.userRepository = userRepository;
-        this.badgeRepository = badgeRepository;
-        this.userBadgeRepository = userBadgeRepository;
-        this.mongoTemplate = mongoTemplate;
+    public UserLearningController(UserService userService,
+                                  CourseService courseService,
+                                  LessonService lessonService,
+                                  QuizService quizService,
+                                  GamificationService gamificationService,
+                                  DocumentService documentService) {
+        this.userService = userService;
+        this.courseService = courseService;
+        this.lessonService = lessonService;
+        this.quizService = quizService;
+        this.gamificationService = gamificationService;
+        this.documentService = documentService;
     }
 
-    /** Múi giờ Việt Nam, không phụ thuộc múi giờ của máy chủ. */
-    public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-
-    public static LocalDate today() {
-        return LocalDate.now(VN_ZONE);
+    private User getFreshUser(HttpSession session) {
+        User sessionUser = (User) session.getAttribute(AuthInterceptor.SESSION_USER);
+        if (sessionUser == null) return null;
+        User fresh = userService.findById(sessionUser.getId()).orElse(sessionUser);
+        session.setAttribute(AuthInterceptor.SESSION_USER, fresh);
+        return fresh;
     }
 
-    /** Reset streak của tất cả người dùng đã bỏ học từ hôm kia trở về trước (một lệnh updateMany). */
-    public void resetBrokenStreaks() {
-        LocalDate cutoff = today().minusDays(1);
-        mongoTemplate.updateMulti(
-                Query.query(Criteria.where("lastStudyDate").lt(cutoff).and("currentStreak").gt(0)),
-                new Update().set("currentStreak", 0),
-                User.class);
+    /** Khóa học hoặc bài học bị ẩn thì học viên không được truy cập. */
+    private boolean isAccessible(Lesson lesson) {
+        return lesson != null
+                && !Boolean.FALSE.equals(lesson.getActive())
+                && lesson.getCourse() != null
+                && !Boolean.FALSE.equals(lesson.getCourse().getActive());
     }
 
-    public void recordStudyActivity(User user, int xpEarned) {
-        LocalDate today = today();
-        LocalDate lastStudy = user.getLastStudyDate();
+    @GetMapping("/dashboard")
+    public String dashboard(HttpSession session, Model model) {
+        User user = getFreshUser(session);
+        if (user == null) return "redirect:/login";
 
-        if (lastStudy == null) {
-            user.setCurrentStreak(1);
-            user.setLastStudyDate(today);
-        } else if (lastStudy.equals(today)) {
-            // Already counted streak for today
-        } else if (lastStudy.equals(today.minusDays(1))) {
-            // Consecutive day!
-            user.setCurrentStreak(user.getCurrentStreak() + 1);
-            user.setLastStudyDate(today);
-        } else {
-            // Streak broken
-            user.setCurrentStreak(1);
-            user.setLastStudyDate(today);
+        List<Enrollment> enrollments = courseService.getUserEnrollments(user.getId());
+        List<QuizSubmission> recentQuizzes = quizService.getUserSubmissions(user.getId());
+        if (recentQuizzes.size() > 5) {
+            recentQuizzes = recentQuizzes.subList(0, 5);
         }
 
-        if (user.getCurrentStreak() > user.getMaxStreak()) {
-            user.setMaxStreak(user.getCurrentStreak());
-        }
+        List<UserBadge> userBadges = gamificationService.getUserBadges(user);
+        List<User> topLearners = gamificationService.getTopLearners(5);
 
-        // Add XP
-        int newXp = (user.getTotalXp() != null ? user.getTotalXp() : 0) + xpEarned;
-        user.setTotalXp(newXp);
+        model.addAttribute("user", user);
+        model.addAttribute("enrollments", enrollments);
+        model.addAttribute("recentQuizzes", recentQuizzes);
+        model.addAttribute("userBadges", userBadges);
+        model.addAttribute("topLearners", topLearners);
 
-        // Calculate Level (cùng bảng mốc với User/LevelUtil)
-        user.setCurrentLevel(LevelUtil.levelForXp(newXp));
-
-        userRepository.save(user);
-
-        // Check Milestone Badges
-        checkAndAwardBadges(user);
+        return "user/dashboard";
     }
 
-    public void checkAndAwardBadges(User user) {
-        // First study badge
-        awardBadgeIfEligible(user, "FIRST_STEP");
-
-        // Streak badges
-        if (user.getCurrentStreak() >= 7) {
-            awardBadgeIfEligible(user, "STREAK_7");
-        }
-        if (user.getCurrentStreak() >= 14) {
-            awardBadgeIfEligible(user, "STREAK_14");
-        }
-        if (user.getCurrentStreak() >= 30) {
-            awardBadgeIfEligible(user, "STREAK_30");
-        }
-
-        // XP milestone
-        if (user.getTotalXp() >= 500) {
-            awardBadgeIfEligible(user, "XP_500");
-        }
-        if (user.getTotalXp() >= 1000) {
-            awardBadgeIfEligible(user, "XP_1000");
-        }
+    @GetMapping("/courses")
+    public String myCourses(HttpSession session, Model model) {
+        User user = getFreshUser(session);
+        List<Enrollment> enrollments = courseService.getUserEnrollments(user.getId());
+        model.addAttribute("enrollments", enrollments);
+        return "user/my-courses";
     }
 
-    public void awardBadgeIfEligible(User user, String badgeCode) {
-        Optional<Badge> badgeOpt = badgeRepository.findByCode(badgeCode);
-        if (badgeOpt.isPresent()) {
-            Badge badge = badgeOpt.get();
-            if (!userBadgeRepository.existsByUserIdAndBadgeId(user.getId(), badge.getId())) {
-                UserBadge userBadge = UserBadge.builder()
-                        .userId(user.getId())
-                        .badgeId(badge.getId())
-                        .build();
-                try {
-                    userBadgeRepository.save(userBadge);
-                } catch (DuplicateKeyException e) {
-                    return; // đã được cấp bởi request song song (unique index userId + badgeId)
-                }
+    @PostMapping("/enroll/{courseId}")
+    public String enroll(@PathVariable("courseId") String courseId,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        User user = getFreshUser(session);
+        Optional<Course> courseOpt = courseService.getCourseById(courseId);
+        if (courseOpt.isPresent() && !Boolean.FALSE.equals(courseOpt.get().getActive())) {
+            Course course = courseOpt.get();
+            courseService.enrollUser(user, course);
+            redirectAttributes.addFlashAttribute("successMessage", "Chúc mừng bạn đã đăng ký khóa học: " + course.getTitle() + "! Hãy bắt đầu học ngay cùng Dino.");
+            return "redirect:/courses/" + course.getSlug();
+        }
+        return "redirect:/courses";
+    }
 
-                // Add bonus XP for earning badge
-                if (badge.getXpBonus() != null && badge.getXpBonus() > 0) {
-                    int newXp = (user.getTotalXp() != null ? user.getTotalXp() : 0) + badge.getXpBonus();
-                    user.setTotalXp(newXp);
-                    user.setCurrentLevel(LevelUtil.levelForXp(newXp));
-                    userRepository.save(user);
-                }
+    @GetMapping("/lesson/{lessonId}")
+    public String studyLesson(@PathVariable("lessonId") String lessonId,
+                              HttpSession session,
+                              Model model) {
+        User user = getFreshUser(session);
+        Optional<Lesson> lessonOpt = lessonService.getLessonById(lessonId);
+        if (lessonOpt.isEmpty() || !isAccessible(lessonOpt.get())) {
+            return "redirect:/user/dashboard";
+        }
+
+        Lesson lesson = lessonOpt.get();
+        Course course = lesson.getCourse();
+
+        // Ensure user is enrolled
+        if (!courseService.isUserEnrolled(user.getId(), course.getId())) {
+            courseService.enrollUser(user, course);
+        }
+
+        List<Lesson> courseLessons = lessonService.getLessonsByCourse(course);
+        Set<String> completedIds = lessonService.getCompletedLessonIds(user.getId());
+        boolean isCompleted = completedIds.contains(lesson.getId());
+
+        // Find prev and next lesson
+        Lesson prevLesson = null;
+        Lesson nextLesson = null;
+        for (int i = 0; i < courseLessons.size(); i++) {
+            if (courseLessons.get(i).getId().equals(lesson.getId())) {
+                if (i > 0) prevLesson = courseLessons.get(i - 1);
+                if (i < courseLessons.size() - 1) nextLesson = courseLessons.get(i + 1);
+                break;
             }
         }
+
+        List<Vocabulary> vocabularies = lessonService.getVocabulariesByLessonId(lesson.getId());
+
+        model.addAttribute("user", user);
+        model.addAttribute("course", course);
+        model.addAttribute("lesson", lesson);
+        model.addAttribute("courseLessons", courseLessons);
+        model.addAttribute("completedIds", completedIds);
+        model.addAttribute("isCompleted", isCompleted);
+        model.addAttribute("prevLesson", prevLesson);
+        model.addAttribute("nextLesson", nextLesson);
+        model.addAttribute("vocabularies", vocabularies);
+
+        return "user/lesson-study";
     }
 
-    /** Bảng xếp hạng XP: các tài khoản đang hoạt động. (Muốn chỉ tính học viên, đổi sang lọc theo Role.USER.) */
-    public List<User> getTopLearners(int limit) {
-        return userRepository.findByStatusOrderByTotalXpDesc(UserStatus.ACTIVE, PageRequest.of(0, limit));
+    @PostMapping("/lesson/{lessonId}/complete")
+    public String completeLesson(@PathVariable("lessonId") String lessonId,
+                                 HttpSession session,
+                                 RedirectAttributes redirectAttributes) {
+        User user = getFreshUser(session);
+        Optional<Lesson> lessonOpt = lessonService.getLessonById(lessonId);
+        if (lessonOpt.isPresent() && isAccessible(lessonOpt.get())) {
+            Lesson lesson = lessonOpt.get();
+            // Bài kiểm tra / bài có câu hỏi trắc nghiệm chỉ hoàn thành khi đạt quiz, không được bỏ qua bằng nút này
+            if (lessonService.hasQuiz(lesson)) {
+                redirectAttributes.addFlashAttribute("errorMessage",
+                        "Bài học này có phần trắc nghiệm. Hãy làm bài kiểm tra và đạt từ 60% để hoàn thành!");
+                return "redirect:/user/lesson/" + lessonId;
+            }
+            boolean awarded = lessonService.markLessonCompleted(user, lesson);
+            if (awarded) {
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Tuyệt vời! Bạn đã hoàn thành bài học và nhận được +" + lesson.getXpReward() + " XP! 🔥");
+            }
+            return "redirect:/user/lesson/" + lessonId;
+        }
+        return "redirect:/user/dashboard";
     }
 
-    public List<User> getTopStreaks(int limit) {
-        resetBrokenStreaks();
-        return userRepository.findByStatusOrderByCurrentStreakDesc(UserStatus.ACTIVE, PageRequest.of(0, limit));
+    @GetMapping("/quiz/{lessonId}")
+    public String takeQuiz(@PathVariable("lessonId") String lessonId,
+                           HttpSession session,
+                           Model model) {
+        User user = getFreshUser(session);
+        Optional<Lesson> lessonOpt = lessonService.getLessonById(lessonId);
+        if (lessonOpt.isEmpty() || !isAccessible(lessonOpt.get())) {
+            return "redirect:/user/dashboard";
+        }
+
+        Lesson lesson = lessonOpt.get();
+        List<QuizQuestion> questions = quizService.getQuestionsByLessonId(lessonId);
+
+        model.addAttribute("user", user);
+        model.addAttribute("lesson", lesson);
+        model.addAttribute("course", lesson.getCourse());
+        model.addAttribute("questions", questions);
+
+        return "user/quiz";
     }
 
-    public List<UserBadge> getUserBadges(User user) {
-        List<UserBadge> list = new ArrayList<>(userBadgeRepository.findByUserIdOrderByEarnedAtDesc(user.getId()));
-        Set<String> badgeIds = new HashSet<>();
-        for (UserBadge ub : list) badgeIds.add(ub.getBadgeId());
-        Map<String, Badge> byId = new HashMap<>();
-        for (Badge b : badgeRepository.findAllById(badgeIds)) byId.put(b.getId(), b);
-        for (UserBadge ub : list) ub.setBadge(byId.get(ub.getBadgeId())); // nạp UserBadge.badge (@Transient)
-        list.removeIf(ub -> ub.getBadge() == null);
-        return list;
+    @PostMapping("/quiz/{lessonId}/submit")
+    public String submitQuiz(@PathVariable("lessonId") String lessonId,
+                             HttpServletRequest request,
+                             HttpSession session,
+                             Model model) {
+        User user = getFreshUser(session);
+        Optional<Lesson> lessonOpt = lessonService.getLessonById(lessonId);
+        if (lessonOpt.isEmpty() || !isAccessible(lessonOpt.get())) {
+            return "redirect:/user/dashboard";
+        }
+
+        Lesson lesson = lessonOpt.get();
+        List<QuizQuestion> questions = quizService.getQuestionsByLessonId(lessonId);
+
+        Map<String, String> answers = new HashMap<>();
+        for (QuizQuestion q : questions) {
+            String ans = request.getParameter("question_" + q.getId());
+            if (ans != null) {
+                answers.put(q.getId(), ans);
+            }
+        }
+
+        QuizSubmission submission = quizService.gradeAndSubmit(user, lesson, answers);
+
+        model.addAttribute("user", getFreshUser(session));
+        model.addAttribute("lesson", lesson);
+        model.addAttribute("course", lesson.getCourse());
+        model.addAttribute("questions", questions);
+        model.addAttribute("answers", answers);
+        model.addAttribute("submission", submission);
+
+        return "user/quiz-result";
     }
 
-    public List<Badge> getAllBadges() {
-        return badgeRepository.findAll();
+    @GetMapping("/streak")
+    public String streakHub(HttpSession session, Model model) {
+        User user = getFreshUser(session);
+        List<UserBadge> userBadges = gamificationService.getUserBadges(user);
+        List<Badge> allBadges = gamificationService.getAllBadges();
+        List<User> topStreaks = gamificationService.getTopStreaks(10);
+
+        model.addAttribute("user", user);
+        model.addAttribute("userBadges", userBadges);
+        model.addAttribute("allBadges", allBadges);
+        model.addAttribute("topStreaks", topStreaks);
+
+        return "user/streak";
+    }
+
+    @GetMapping("/leaderboard")
+    public String leaderboard(HttpSession session, Model model) {
+        User user = getFreshUser(session);
+        List<User> topByXp = gamificationService.getTopLearners(20);
+        List<User> topByStreak = gamificationService.getTopStreaks(20);
+
+        model.addAttribute("user", user);
+        model.addAttribute("topByXp", topByXp);
+        model.addAttribute("topByStreak", topByStreak);
+
+        return "user/leaderboard";
+    }
+
+    @GetMapping("/documents")
+    public String documents(HttpSession session, Model model) {
+        User user = getFreshUser(session);
+        List<DocumentResource> documents = documentService.getActiveDocuments(); // học viên chỉ thấy tài liệu của khóa đang hiển thị
+        model.addAttribute("user", user);
+        model.addAttribute("documents", documents);
+        return "user/documents";
+    }
+
+    @GetMapping("/profile")
+    public String profile(HttpSession session, Model model) {
+        User user = getFreshUser(session);
+        model.addAttribute("user", user);
+        return "user/profile";
+    }
+
+    @PostMapping("/profile")
+    public String updateProfile(@RequestParam("fullName") String fullName,
+                                @RequestParam("phone") String phone,
+                                @RequestParam("avatarUrl") String avatarUrl,
+                                HttpSession session,
+                                RedirectAttributes redirectAttributes) {
+        User user = getFreshUser(session);
+        try {
+            userService.updateProfile(user.getId(), fullName, phone, UrlUtil.safeUrl(avatarUrl));
+            getFreshUser(session); // refresh session
+            redirectAttributes.addFlashAttribute("successMessage", "Cập nhật thông tin cá nhân thành công!");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/user/profile";
+    }
+
+    @PostMapping("/change-password")
+    public String changePassword(@RequestParam("currentPassword") String currentPassword,
+                                 @RequestParam("newPassword") String newPassword,
+                                 @RequestParam("confirmNewPassword") String confirmNewPassword,
+                                 HttpSession session,
+                                 RedirectAttributes redirectAttributes) {
+        User user = getFreshUser(session);
+        if (!newPassword.equals(confirmNewPassword)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu mới xác nhận không khớp!");
+            return "redirect:/user/profile";
+        }
+
+        try {
+            boolean ok = userService.changePassword(user.getId(), currentPassword, newPassword);
+            if (ok) {
+                redirectAttributes.addFlashAttribute("successMessage", "Đổi mật khẩu thành công!");
+            } else {
+                redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu hiện tại không chính xác!");
+            }
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/user/profile";
     }
 }
