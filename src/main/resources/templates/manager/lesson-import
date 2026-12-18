@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/navbar :: head('Nhập Bài Học Từ Excel - Dino English')}"></head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="mb-4">
+                    <a th:href="@{'/manager/courses/' + ${course.id} + '/lessons'}" class="text-decoration-none text-muted small">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Quay lại Danh sách bài học của khóa
+                    </a>
+                </div>
+
+                <div class="card card-dino p-4 p-md-5 border-0 shadow-sm">
+                    <h3 class="fw-bold mb-1"><i class="fa-solid fa-file-excel text-success me-2"></i>Nhập Bài Học Từ Excel</h3>
+                    <p class="text-secondary small mb-4">Khóa học: <strong th:text="${course.title}">Tên Khóa</strong></p>
+
+                    <div class="alert alert-danger rounded-4" th:if="${errorMessage != null}">
+                        <i class="fa-solid fa-circle-exclamation me-2"></i><span th:text="${errorMessage}"></span>
+                    </div>
+
+                    <!-- Kết quả -->
+                    <div th:if="${result != null}" class="mb-4">
+                        <div class="row g-3 text-center mb-3">
+                            <div class="col-4"><div class="p-3 bg-success-subtle rounded-4">
+                                <div class="fs-3 fw-bold text-success" th:text="${result.lessonsCreated()}">0</div>
+                                <div class="small text-muted">Bài học mới</div></div></div>
+                            <div class="col-4"><div class="p-3 bg-info-subtle rounded-4">
+                                <div class="fs-3 fw-bold text-info" th:text="${result.vocabAdded()}">0</div>
+                                <div class="small text-muted">Từ vựng</div></div></div>
+                            <div class="col-4"><div class="p-3 bg-warning-subtle rounded-4">
+                                <div class="fs-3 fw-bold text-warning" th:text="${result.quizAdded()}">0</div>
+                                <div class="small text-muted">Câu hỏi quiz</div></div></div>
+                        </div>
+                        <div th:if="${!result.messages().isEmpty()}" class="alert alert-warning rounded-4 small">
+                            <strong>Lưu ý (<span th:text="${result.messages().size()}">0</span>):</strong>
+                            <ul class="mb-0 mt-2">
+                                <li th:each="m : ${result.messages()}" th:text="${m}">...</li>
+                            </ul>
+                        </div>
+                        <a th:href="@{'/manager/courses/' + ${course.id} + '/lessons'}" class="btn btn-dino">
+                            <i class="fa-solid fa-list-check me-1"></i> Xem danh sách bài học
+                        </a>
+                        <hr>
+                    </div>
+
+                    <ol class="small text-secondary mb-4">
+                        <li>Tải <a th:href="@{/manager/lessons/import-template}" class="fw-bold">file Excel mẫu</a> (3 sheet: Bai hoc, Tu vung, Quiz).</li>
+                        <li>Điền dữ liệu. Từ vựng và quiz gắn vào bài học theo <strong>Tên bài học</strong> (phải trùng tên ở sheet Bai hoc).</li>
+                        <li>Chọn file bên dưới rồi bấm Nhập. Nhập lại cùng file sẽ không bị trùng.</li>
+                    </ol>
+
+                    <form th:action="@{'/manager/courses/' + ${course.id} + '/lessons/import'}" method="post" enctype="multipart/form-data">
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-secondary">Chọn file Excel (.xlsx, tối đa 5 MB) *</label>
+                            <input type="file" name="file" class="form-control rounded-pill" accept=".xlsx" required>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2">
+                            <a th:href="@{/manager/lessons/import-template}" class="btn btn-outline-success rounded-pill px-4">
+                                <i class="fa-solid fa-download me-1"></i> Tải file mẫu
+                            </a>
+                            <button type="submit" class="btn btn-dino px-4">
+                                <i class="fa-solid fa-file-import me-1"></i> Nhập vào khóa học
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
