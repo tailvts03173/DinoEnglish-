@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/navbar :: head(${isNew ? 'Thêm Khóa Học Mới' : 'Chỉnh Sửa Khóa Học'} + ' - Dino English')}"></head>
+<head th:replace="~{fragments/navbar :: head(${course.id == null ? 'Thêm Khóa Học Mới' : 'Chỉnh Sửa Khóa Học'} + ' - Dino English')}"></head>
 <body class="bg-light">
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
@@ -16,7 +16,7 @@
                 </div>
 
                 <div class="card card-dino p-4 p-md-5 border-0 shadow-sm">
-                    <h3 class="fw-bold mb-4" th:text="${isNew ? 'Tạo Khóa Học Mới' : 'Chỉnh Sửa Khóa Học'}">Khóa Học</h3>
+                    <h3 class="fw-bold mb-4" th:text="${course.id == null ? 'Tạo Khóa Học Mới' : 'Chỉnh Sửa Khóa Học'}">Khóa Học</h3>
 
                     <form th:action="@{/manager/courses/save}" th:object="${course}" method="post">
                         <input type="hidden" th:field="*{id}">
@@ -34,7 +34,7 @@
                             <div class="col-md-6">
                                 <label class="form-label small fw-bold text-secondary">Trình độ CEFR *</label>
                                 <select th:field="*{level}" class="form-select rounded-pill py-2" required>
-                                    <option th:each="lvl : ${levels}" th:value="${lvl.name()}" th:text="${lvl.title}">A1</option>
+                                    <option th:each="lvl : ${T(com.example.dinoenglish.model.CourseLevel).values()}" th:value="${lvl.name()}" th:text="${lvl.title}">A1</option>
                                 </select>
                             </div>
                         </div>
