@@ -32,5 +32,25 @@ build/
 ### VS Code ###
 .vscode/
 
-### Local secrets ###
+### Local secrets (KHÔNG commit) ###
 src/main/resources/application-local.properties
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.jks
+# Giữ lại file mẫu (không chứa bí mật)
+!application-local.properties.example
+
+### Log ###
+*.log
+logs/
+
+### Hệ điều hành ###
+.DS_Store
+Thumbs.db
