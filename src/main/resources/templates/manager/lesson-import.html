@@ -7,7 +7,7 @@
 <main class="py-5">
     <div class="container">
         <div class="row justify-content-center">
-            <div class="col-lg-8">
+            <div class="col-lg-10">
                 <div class="mb-4">
                     <a th:href="@{'/manager/courses/' + ${course.id} + '/lessons'}" class="text-decoration-none text-muted small">
                         <i class="fa-solid fa-arrow-left me-1"></i> Quay lại Danh sách bài học của khóa
@@ -16,14 +16,14 @@
 
                 <div class="card card-dino p-4 p-md-5 border-0 shadow-sm">
                     <h3 class="fw-bold mb-1"><i class="fa-solid fa-file-excel text-success me-2"></i>Nhập Bài Học Từ Excel</h3>
-                    <p class="text-secondary small mb-4">Khóa học: <strong th:text="${course.title}">Tên Khóa</strong></p>
+                    <p class="text-secondary small mb-4">Khóa đang mở: <strong th:text="${course.title}">Tên Khóa</strong></p>
 
                     <div class="alert alert-danger rounded-4" th:if="${errorMessage != null}">
                         <i class="fa-solid fa-circle-exclamation me-2"></i><span th:text="${errorMessage}"></span>
                     </div>
 
-                    <!-- Kết quả -->
-                    <div th:if="${result != null}" class="mb-4">
+                    <!-- ============ KẾT QUẢ SAU KHI NHẬP ============ -->
+                    <div th:if="${result != null}" class="mb-2">
                         <div class="row g-3 text-center mb-3">
                             <div class="col-4"><div class="p-3 bg-success-subtle rounded-4">
                                 <div class="fs-3 fw-bold text-success" th:text="${result.lessonsCreated()}">0</div>
@@ -37,36 +37,104 @@
                         </div>
                         <div th:if="${!result.messages().isEmpty()}" class="alert alert-warning rounded-4 small">
                             <strong>Lưu ý (<span th:text="${result.messages().size()}">0</span>):</strong>
-                            <ul class="mb-0 mt-2">
-                                <li th:each="m : ${result.messages()}" th:text="${m}">...</li>
-                            </ul>
+                            <ul class="mb-0 mt-2"><li th:each="m : ${result.messages()}" th:text="${m}">...</li></ul>
                         </div>
                         <a th:href="@{'/manager/courses/' + ${course.id} + '/lessons'}" class="btn btn-dino">
                             <i class="fa-solid fa-list-check me-1"></i> Xem danh sách bài học
                         </a>
-                        <hr>
+                        <a th:href="@{'/manager/courses/' + ${course.id} + '/lessons/import'}" class="btn btn-outline-secondary rounded-pill ms-1">Nhập file khác</a>
                     </div>
 
-                    <ol class="small text-secondary mb-4">
-                        <li>Tải <a th:href="@{/manager/lessons/import-template}" class="fw-bold">file Excel mẫu</a> (3 sheet: Bai hoc, Tu vung, Quiz).</li>
-                        <li>Điền dữ liệu. Từ vựng và quiz gắn vào bài học theo <strong>Tên bài học</strong> (phải trùng tên ở sheet Bai hoc).</li>
-                        <li>Chọn file bên dưới rồi bấm Nhập. Nhập lại cùng file sẽ không bị trùng.</li>
-                    </ol>
-
-                    <form th:action="@{'/manager/courses/' + ${course.id} + '/lessons/import'}" method="post" enctype="multipart/form-data">
-                        <div class="mb-4">
-                            <label class="form-label small fw-bold text-secondary">Chọn file Excel (.xlsx, tối đa 5 MB) *</label>
-                            <input type="file" name="file" class="form-control rounded-pill" accept=".xlsx" required>
+                    <!-- ============ BƯỚC 2: CHỌN BÀI ============ -->
+                    <form th:if="${preview != null}" th:action="@{'/manager/courses/' + ${course.id} + '/lessons/import/confirm'}" method="post">
+                        <div th:if="${!preview.messages().isEmpty()}" class="alert alert-warning rounded-4 small">
+                            <strong>Có <span th:text="${preview.messages().size()}">0</span> dòng chưa đọc được (các dòng này sẽ không được nhập):</strong>
+                            <ul class="mb-0 mt-2"><li th:each="m : ${preview.messages()}" th:text="${m}">...</li></ul>
                         </div>
-                        <div class="d-flex justify-content-end gap-2">
-                            <a th:href="@{/manager/lessons/import-template}" class="btn btn-outline-success rounded-pill px-4">
-                                <i class="fa-solid fa-download me-1"></i> Tải file mẫu
-                            </a>
-                            <button type="submit" class="btn btn-dino px-4">
-                                <i class="fa-solid fa-file-import me-1"></i> Nhập vào khóa học
+
+                        <div th:if="${preview.totalLessons() == 0}" class="alert alert-info rounded-4">
+                            Không có bài học mới nào để nhập (có thể tất cả đã tồn tại trong hệ thống).
+                        </div>
+
+                        <div th:if="${preview.totalLessons() > 0}">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="checkAll" checked>
+                                    <label class="form-check-label fw-bold" for="checkAll">
+                                        Chọn tất cả (<span id="selCount">0</span>/<span th:text="${preview.totalLessons()}">0</span> bài)
+                                    </label>
+                                </div>
+                                <span class="small text-muted">Bỏ tick những bài không muốn thêm</span>
+                            </div>
+
+                            <div class="border rounded-4 bg-white" style="max-height: 440px; overflow-y: auto;">
+                                <div th:each="cp : ${preview.courses()}" class="row g-0 border-bottom">
+                                    <!-- Cột trái: khóa học -->
+                                    <div class="col-md-4 bg-light p-3 rounded-start-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input course-cb" type="checkbox" th:id="'cc-' + ${cpStat.index}"
+                                                   th:attr="data-course=${cp.courseId()}" checked>
+                                            <label class="form-check-label fw-bold" th:for="'cc-' + ${cpStat.index}" th:text="${cp.courseTitle()}">Khóa học</label>
+                                        </div>
+                                        <div class="small text-muted mt-1">
+                                            <span th:text="${cp.lessons().size()}">0</span> bài từ file
+                                        </div>
+                                    </div>
+                                    <!-- Cột phải: các bài lọc ra từ file -->
+                                    <div class="col-md-8 p-3">
+                                        <div th:each="lp : ${cp.lessons()}" class="form-check mb-2">
+                                            <input class="form-check-input lesson-cb" type="checkbox" name="selected"
+                                                   th:id="'lp-' + ${cpStat.index} + '-' + ${lpStat.index}"
+                                                   th:value="${lp.key()}" th:attr="data-course=${cp.courseId()}" checked>
+                                            <label class="form-check-label" th:for="'lp-' + ${cpStat.index} + '-' + ${lpStat.index}">
+                                                <span class="fw-bold" th:text="${lp.title()}">Tên bài</span>
+                                                <span class="badge bg-light text-dark border ms-1" th:text="${lp.type()}">Từ vựng</span>
+                                                <span class="small text-muted ms-1">
+                                                    <span th:text="${lp.vocab()}">0</span> từ vựng ·
+                                                    <span th:text="${lp.quiz()}">0</span> câu hỏi ·
+                                                    +<span th:text="${lp.xp()}">20</span> XP
+                                                </span>
+                                            </label>
+                                        </div>
+                                        <div th:each="t : ${cp.existing()}" class="small text-muted mb-1">
+                                            <i class="fa-solid fa-circle-check text-secondary me-1"></i>
+                                            <span th:text="${t}">Bài đã có</span> <em>(đã có trong khóa, bỏ qua)</em>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <a th:href="@{'/manager/courses/' + ${course.id} + '/lessons/import'}" class="btn btn-light rounded-pill px-4">Chọn file khác</a>
+                            <button type="submit" id="importBtn" class="btn btn-dino px-4" th:disabled="${preview.totalLessons() == 0}">
+                                <i class="fa-solid fa-file-import me-1"></i> Nhập các bài đã chọn
                             </button>
                         </div>
                     </form>
+
+                    <!-- ============ BƯỚC 1: TẢI FILE ============ -->
+                    <div th:if="${preview == null and result == null}">
+                        <ol class="small text-secondary mb-4">
+                            <li>Tải <a th:href="@{/manager/lessons/import-template}" class="fw-bold">file Excel mẫu</a> (3 sheet: Bài học, Từ vựng, Câu hỏi). Sheet "Hướng dẫn" nếu có sẽ được bỏ qua.</li>
+                            <li>Cột <strong>Khóa</strong>: ghi trình độ (A1, A2, B1, B2) hoặc tên khóa để bài tự vào đúng khóa. Để trống thì bài vào khóa đang mở.</li>
+                            <li>Chọn file, bấm <strong>Xem trước</strong>: hệ thống liệt kê bài học theo từng khóa để bạn tick chọn bài cần thêm (hoặc Chọn tất cả).</li>
+                        </ol>
+                        <form th:action="@{'/manager/courses/' + ${course.id} + '/lessons/import'}" method="post" enctype="multipart/form-data">
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold text-secondary">Chọn file Excel (.xlsx, tối đa 5 MB) *</label>
+                                <input type="file" name="file" class="form-control rounded-pill" accept=".xlsx" required>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a th:href="@{/manager/lessons/import-template}" class="btn btn-outline-success rounded-pill px-4">
+                                    <i class="fa-solid fa-download me-1"></i> Tải file mẫu
+                                </a>
+                                <button type="submit" class="btn btn-dino px-4">
+                                    <i class="fa-solid fa-magnifying-glass me-1"></i> Xem trước
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
@@ -74,5 +142,36 @@
 </main>
 
 <div th:replace="~{fragments/footer :: footer}"></div>
+
+<script>
+(function () {
+    var all = document.getElementById('checkAll');
+    if (!all) return;
+    var cbs = [].slice.call(document.querySelectorAll('.lesson-cb'));
+    var courseCbs = [].slice.call(document.querySelectorAll('.course-cb'));
+    var cnt = document.getElementById('selCount');
+    var btn = document.getElementById('importBtn');
+    function ofCourse(id) { return cbs.filter(function (c) { return c.dataset.course === id; }); }
+    function refresh() {
+        var n = cbs.filter(function (c) { return c.checked; }).length;
+        cnt.textContent = n;
+        if (btn) btn.disabled = (n === 0);
+        all.checked = (n === cbs.length && n > 0);
+        all.indeterminate = (n > 0 && cbs.length > n);
+        courseCbs.forEach(function (cc) {
+            var mine = ofCourse(cc.dataset.course);
+            var k = mine.filter(function (c) { return c.checked; }).length;
+            cc.checked = (k === mine.length && k > 0);
+            cc.indeterminate = (k > 0 && mine.length > k);
+        });
+    }
+    all.addEventListener('change', function () { cbs.forEach(function (c) { c.checked = all.checked; }); refresh(); });
+    courseCbs.forEach(function (cc) {
+        cc.addEventListener('change', function () { ofCourse(cc.dataset.course).forEach(function (c) { c.checked = cc.checked; }); refresh(); });
+    });
+    cbs.forEach(function (c) { c.addEventListener('change', refresh); });
+    refresh();
+})();
+</script>
 </body>
 </html>
