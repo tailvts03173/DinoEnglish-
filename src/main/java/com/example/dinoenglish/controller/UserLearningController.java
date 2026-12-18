@@ -258,7 +258,7 @@ public class UserLearningController {
     @GetMapping("/documents")
     public String documents(HttpSession session, Model model) {
         User user = getFreshUser(session);
-        List<DocumentResource> documents = documentService.getAllDocuments();
+        List<DocumentResource> documents = documentService.getActiveDocuments(); // học viên chỉ thấy tài liệu của khóa đang hiển thị
         model.addAttribute("user", user);
         model.addAttribute("documents", documents);
         return "user/documents";
