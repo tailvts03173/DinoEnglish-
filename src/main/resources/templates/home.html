@@ -67,8 +67,12 @@
 
                 <div class="col-lg-5 text-center">
                     <!-- Cảnh 3D (three.js). Ảnh 2D là fallback nếu không có WebGL -->
-                    <div id="hero-3d" class="hero-3d" title="Bấm vào Dino để nghe chào nhé!">
+                    <div id="hero-3d" class="hero-3d" title="Kéo để xoay 3D hoặc bấm vào Dino để chào nhé!">
                         <img th:src="@{/images/dino-logo.png}" alt="Dino Mascot" class="hero-mascot-img img-fluid">
+                        <div class="hero-3d-hint" aria-hidden="true">
+                            <i class="fa-solid fa-cube text-dino-green"></i>
+                            <span>Kéo xoay 360° · Chạm Dino</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -213,7 +217,12 @@
 
 <!-- three.js (ES module qua import map) -->
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+  }
+}
 </script>
 <script type="module" th:src="@{/js/dino-3d.js}"></script>
 </body>

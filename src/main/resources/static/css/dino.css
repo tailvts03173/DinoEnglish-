@@ -406,9 +406,15 @@ h1, h2, h3, h4, h5, h6, .brand-font {
 .hero-3d {
   position: relative;
   width: 100%;
-  height: 440px;
+  height: 480px;
   cursor: grab;
   touch-action: pan-y;
+  user-select: none;
+  border-radius: 1.5rem;
+  background: radial-gradient(circle at 50% 48%, rgba(134, 239, 172, 0.28) 0%, rgba(236, 253, 245, 0.12) 52%, transparent 74%);
+}
+.hero-3d:active {
+  cursor: grabbing;
 }
 .hero-3d .three-canvas,
 .cta-3d .three-canvas {
@@ -421,9 +427,35 @@ h1, h2, h3, h4, h5, h6, .brand-font {
 .hero-3d .hero-mascot-img { position: absolute; inset: 0; margin: auto; }
 .hero-3d.ready .hero-mascot-img { display: none; }
 
+.hero-3d-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  color: #166534;
+  font-size: 0.78rem;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+.hero-3d.ready .hero-3d-hint {
+  display: inline-flex;
+}
+
 .cta-3d-wrap { position: relative; overflow: hidden; }
 .cta-3d { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.cta-3d-wrap .container { text-shadow: 0 2px 14px rgba(10, 61, 29, 0.22); }
 
 @media (max-width: 991.98px) {
-  .hero-3d { height: 340px; }
+  .hero-3d { height: 370px; }
 }
