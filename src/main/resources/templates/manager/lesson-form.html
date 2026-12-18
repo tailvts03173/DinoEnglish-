@@ -32,7 +32,9 @@
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Phân loại bài học *</label>
                                 <select th:field="*{lessonType}" class="form-select rounded-pill py-2" required>
-                                    <option th:each="lt : ${T(com.example.dinoenglish.model.LessonType).values()}" th:value="${lt.name()}" th:text="${lt.title}">Từ vựng</option>
+                                    <option th:each="lt : ${lessonTypes}"
+                                            th:value="${lt.name()}"
+                                            th:text="${lt.title}">Từ vựng</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
