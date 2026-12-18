@@ -111,7 +111,7 @@
                             <div class="d-flex align-items-center gap-2">
                                 <span class="fw-bold fs-6 text-dark" th:text="${v.word}">Word</span>
                                 <button type="button" class="btn-speaker" style="width: 30px; height: 30px;"
-                                        th:data-word="${v.word}" onclick="speakWord(this.dataset.word);" title="Nghe thử phát âm">
+                                        th:data-word="${v.word}" onclick="(window.speakWord || function(w){var u=new SpeechSynthesisUtterance(w);u.lang='en-US';speechSynthesis.speak(u);})(this.dataset.word);" title="Nghe thử phát âm">
                                     <i class="fa-solid fa-volume-high small"></i>
                                 </button>
                             </div>

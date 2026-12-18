@@ -66,9 +66,9 @@
                             <input type="text" th:field="*{fileUrl}" class="form-control rounded-pill" placeholder="https://..." required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-secondary">Gắn với khóa học (tùy chọn)</label>
-                            <select name="courseId" class="form-select rounded-pill">
-                                <option value="">-- Dành cho tất cả khóa học --</option>
+                            <label class="form-label small fw-bold text-secondary">Thuộc khóa học *</label>
+                            <select name="courseId" class="form-select rounded-pill" required>
+                                <option value="">-- Chọn khóa học --</option>
                                 <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}">Khóa học A1</option>
                             </select>
                         </div>

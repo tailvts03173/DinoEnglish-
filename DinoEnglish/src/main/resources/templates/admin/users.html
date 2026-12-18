@@ -44,7 +44,6 @@
                 <table class="table table-hover align-middle small mb-0">
                     <thead class="table-light">
                     <tr>
-                        <th>ID</th>
                         <th>Học Viên / Người Dùng</th>
                         <th>Email & SĐT</th>
                         <th>Vai Trò</th>
@@ -55,7 +54,6 @@
                     </thead>
                     <tbody>
                     <tr th:each="u : ${users}">
-                        <td th:text="${u.id}">1</td>
                         <td>
                             <div class="d-flex align-items-center gap-2">
                                 <img th:src="${u.avatarUrl != null ? u.avatarUrl : '/images/dino-logo.png'}"
@@ -73,7 +71,7 @@
                         <td>
                             <!-- Change Role Form -->
                             <form th:action="@{'/admin/users/' + ${u.id} + '/change-role'}" method="post" class="d-inline-flex align-items-center gap-1">
-                                <select name="role" class="form-select form-select-sm rounded-pill" style="width: 140px;" onchange="this.form.submit()">
+                                <select name="role" class="form-select form-select-sm rounded-pill" style="width: 140px;" onchange="if(confirm('Bạn có chắc muốn đổi vai trò của tài khoản này?')){this.form.submit();}else{this.form.reset();}">
                                     <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.displayName}" th:selected="${u.role == r}"></option>
                                 </select>
                             </form>
