@@ -31,19 +31,22 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Phân loại bài học *</label>
-                                <select th:field="*{lessonType}" class="form-select rounded-pill py-2" required>
-                                    <option th:each="lt : ${lessonTypes}"
-                                            th:value="${lt.name()}"
-                                            th:text="${lt.title}">Từ vựng</option>
+                                <select name="lessonType" class="form-select rounded-pill py-2" required>
+                                    <option value="VOCABULARY"    th:selected="${lesson.lessonType == null or lesson.lessonType.name() == 'VOCABULARY'}">Từ vựng</option>
+                                    <option value="GRAMMAR"       th:selected="${lesson.lessonType != null and lesson.lessonType.name() == 'GRAMMAR'}">Ngữ pháp</option>
+                                    <option value="LISTENING"     th:selected="${lesson.lessonType != null and lesson.lessonType.name() == 'LISTENING'}">Luyện nghe</option>
+                                    <option value="READING"       th:selected="${lesson.lessonType != null and lesson.lessonType.name() == 'READING'}">Luyện đọc</option>
+                                    <option value="QUIZ"          th:selected="${lesson.lessonType != null and lesson.lessonType.name() == 'QUIZ'}">Kiểm tra trắc nghiệm</option>
+                                    <option value="COMPREHENSIVE" th:selected="${lesson.lessonType != null and lesson.lessonType.name() == 'COMPREHENSIVE'}">Tổng hợp</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Thứ tự bài học *</label>
-                                <input type="number" th:field="*{orderIndex}" class="form-control rounded-pill py-2" min="1" required>
+                                <input type="number" name="orderIndex" th:value="${lesson.orderIndex != null ? lesson.orderIndex : 1}" class="form-control rounded-pill py-2" min="1" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Thưởng XP hoàn thành *</label>
-                                <input type="number" th:field="*{xpReward}" class="form-control rounded-pill py-2" min="5" required>
+                                <input type="number" name="xpReward" th:value="${lesson.xpReward != null ? lesson.xpReward : 20}" class="form-control rounded-pill py-2" min="5" required>
                             </div>
                         </div>
 
@@ -69,7 +72,9 @@
                         </div>
 
                         <div class="mb-4 form-check form-switch">
-                            <input class="form-check-input" type="checkbox" th:field="*{active}" id="activeLessonSwitch">
+                            <input class="form-check-input" type="checkbox" name="active" value="true" id="activeLessonSwitch"
+                                   th:checked="${lesson.active == null or lesson.active}">
+                            <input type="hidden" name="_active" value="on">
                             <label class="form-check-label small fw-bold text-secondary" for="activeLessonSwitch">Hiển thị bài học này cho học viên</label>
                         </div>
 
