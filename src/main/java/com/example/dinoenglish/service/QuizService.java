@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Chấm bài trắc nghiệm, lưu kết quả và cập nhật phần thưởng học tập.
+
 import com.example.dinoenglish.model.Lesson;
 import com.example.dinoenglish.model.QuizQuestion;
 import com.example.dinoenglish.model.QuizSubmission;
@@ -62,6 +64,10 @@ public class QuizService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài học!"));
         if (lesson.getQuizQuestions() != null
                 && lesson.getQuizQuestions().removeIf(q -> Objects.equals(q.getId(), questionId))) {
+            if (lesson.getLessonType() == com.example.dinoenglish.model.LessonType.QUIZ
+                    && lesson.getQuizQuestions().isEmpty()) {
+                lesson.setActive(false);
+            }
             lessonRepository.save(lesson);
         }
     }
@@ -69,6 +75,9 @@ public class QuizService {
     public QuizSubmission gradeAndSubmit(User user, Lesson lesson, Map<String, String> answers) {
         List<QuizQuestion> questions = getQuestionsByLessonId(lesson.getId());
         int totalQuestions = questions.size();
+        if (totalQuestions == 0) {
+            throw new IllegalStateException("Bài kiểm tra chưa có câu hỏi.");
+        }
         int correctCount = 0;
 
         for (QuizQuestion q : questions) {

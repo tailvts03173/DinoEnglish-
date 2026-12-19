@@ -1,5 +1,7 @@
 package com.example.dinoenglish.controller;
 
+// Ghi chú: Nhận tệp Excel và điều phối xem trước, xác nhận nhập bài học.
+
 import com.example.dinoenglish.model.Course;
 import com.example.dinoenglish.service.CourseService;
 import com.example.dinoenglish.service.ExcelImportService;

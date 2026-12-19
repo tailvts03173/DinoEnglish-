@@ -1,5 +1,7 @@
 package com.example.dinoenglish.controller;
 
+// Ghi chú: Xử lý đăng nhập, đăng ký, đăng xuất và khôi phục mật khẩu.
+
 import com.example.dinoenglish.config.AuthInterceptor;
 import com.example.dinoenglish.service.LoginAttemptService;
 import com.example.dinoenglish.model.Role;

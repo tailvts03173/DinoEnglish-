@@ -1,5 +1,7 @@
 package com.example.dinoenglish.model;
 
+// Ghi chú: Mô hình mục từ vựng được nhúng trong bài học.
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.mongodb.core.index.CompoundIndex;

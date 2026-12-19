@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Theo dõi lần đăng nhập thất bại và thời gian khóa tài khoản.
+
 import com.example.dinoenglish.model.LoginAttempt;
 import com.example.dinoenglish.repository.LoginAttemptRepository;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;

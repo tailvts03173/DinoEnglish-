@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Tạo, gửi và xác minh mã đặt lại mật khẩu có thời hạn.
+
 import com.example.dinoenglish.model.PasswordResetToken;
 import com.example.dinoenglish.model.User;
 import com.example.dinoenglish.model.UserStatus;
@@ -32,15 +34,18 @@ public class PasswordResetService {
     private final PasswordResetTokenRepository tokenRepository;
     private final UserService userService;
     private final MailService mailService;
+    private final LoginAttemptService loginAttemptService;
 
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
                                 UserService userService,
-                                MailService mailService) {
+                                MailService mailService,
+                                LoginAttemptService loginAttemptService) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.userService = userService;
         this.mailService = mailService;
+        this.loginAttemptService = loginAttemptService;
     }
 
     /**
@@ -71,7 +76,12 @@ public class PasswordResetService {
         token.setExpiresAt(LocalDateTime.now().plusMinutes(VALID_MINUTES));
         tokenRepository.save(token);
 
-        mailService.sendResetCode(user.getEmail(), user.getFullName(), code, VALID_MINUTES);
+        boolean sent = mailService.sendResetCode(user.getEmail(), user.getFullName(), code, VALID_MINUTES);
+        if (!sent) {
+            // A failed delivery must not leave an unused token that blocks retries during the cooldown.
+            token.setUsed(true);
+            tokenRepository.save(token);
+        }
     }
 
     /** Xác minh mã và đặt mật khẩu mới. Ném IllegalArgumentException nếu mật khẩu mới không hợp lệ. */
@@ -106,6 +116,8 @@ public class PasswordResetService {
         // Kiểm tra mật khẩu mới TRƯỚC khi đốt mã, để người dùng nhập lại được nếu mật khẩu quá ngắn
         UserService.validatePassword(newPassword);
         userService.setNewPassword(user, newPassword);
+        loginAttemptService.reset(user.getUsername());
+        loginAttemptService.reset(user.getEmail());
         token.setUsed(true);
         tokenRepository.save(token);
         return Result.OK;

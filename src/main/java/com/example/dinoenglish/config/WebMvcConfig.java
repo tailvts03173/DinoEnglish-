@@ -1,5 +1,7 @@
 package com.example.dinoenglish.config;
 
+// Ghi chú: Cấu hình các thành phần và quy tắc xử lý request của Spring MVC.
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;

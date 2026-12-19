@@ -1,5 +1,7 @@
 package com.example.dinoenglish.config;
 
+// Ghi chú: Tạo và đưa trường CSRF vào các biểu mẫu web.
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;

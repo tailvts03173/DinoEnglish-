@@ -1,5 +1,7 @@
 package com.example.dinoenglish.repository;
 
+// Ghi chú: Truy vấn tài khoản theo thông tin đăng nhập, vai trò, trạng thái và XP.
+
 import com.example.dinoenglish.model.*;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;

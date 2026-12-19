@@ -1,5 +1,7 @@
 package com.example.dinoenglish.model;
 
+// Ghi chú: Thông tin một tài liệu được nhúng trong khóa học.
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.mongodb.core.index.CompoundIndex;

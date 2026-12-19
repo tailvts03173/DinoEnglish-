@@ -1,5 +1,7 @@
 package com.example.dinoenglish.repository;
 
+// Ghi chú: Truy vấn mã đặt lại mật khẩu theo người dùng và trạng thái.
+
 import com.example.dinoenglish.model.*;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;

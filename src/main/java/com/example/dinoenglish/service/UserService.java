@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Chứa nghiệp vụ đăng ký, xác thực, quản lý tài khoản và mật khẩu.
+
 import com.example.dinoenglish.model.Role;
 import com.example.dinoenglish.model.User;
 import com.example.dinoenglish.model.UserStatus;

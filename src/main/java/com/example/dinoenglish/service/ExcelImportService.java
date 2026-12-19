@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Đọc, kiểm tra và nhập nội dung bài học từ bảng tính Excel.
+
 import com.example.dinoenglish.model.Course;
 import com.example.dinoenglish.model.CourseLevel;
 import com.example.dinoenglish.model.Lesson;
@@ -85,8 +87,14 @@ public class ExcelImportService {
         int created = 0;
         for (Lesson l : run.touched) {
             try {
+                boolean emptyQuiz = l.getLessonType() == LessonType.QUIZ
+                        && (l.getQuizQuestions() == null || l.getQuizQuestions().isEmpty());
                 lessonService.saveLesson(l);
                 if (run.created.contains(l)) created++;
+                if (emptyQuiz) {
+                    run.msg.add("Bài kiểm tra \"" + l.getTitle()
+                            + "\" chưa có câu hỏi nên đã được lưu ở trạng thái ẩn.");
+                }
             } catch (Exception e) {
                 run.msg.add("Không lưu được bài \"" + l.getTitle() + "\": " + e.getMessage());
             }

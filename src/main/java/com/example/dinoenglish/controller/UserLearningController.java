@@ -1,5 +1,7 @@
 package com.example.dinoenglish.controller;
 
+// Ghi chú: Xử lý các chức năng học tập, hồ sơ, tiến độ và bảng xếp hạng của học viên.
+
 import com.example.dinoenglish.config.AuthInterceptor;
 import com.example.dinoenglish.model.*;
 import com.example.dinoenglish.service.*;
@@ -190,6 +192,9 @@ public class UserLearningController {
         model.addAttribute("lesson", lesson);
         model.addAttribute("course", lesson.getCourse());
         model.addAttribute("questions", questions);
+        if (questions.isEmpty()) {
+            model.addAttribute("errorMessage", "Bài kiểm tra chưa có câu hỏi. Vui lòng báo quản lý khóa học.");
+        }
 
         return "user/quiz";
     }
@@ -207,6 +212,15 @@ public class UserLearningController {
 
         Lesson lesson = lessonOpt.get();
         List<QuizQuestion> questions = quizService.getQuestionsByLessonId(lessonId);
+
+        if (questions.isEmpty()) {
+            model.addAttribute("user", user);
+            model.addAttribute("lesson", lesson);
+            model.addAttribute("course", lesson.getCourse());
+            model.addAttribute("questions", questions);
+            model.addAttribute("errorMessage", "Bài kiểm tra chưa có câu hỏi. Vui lòng báo quản lý khóa học.");
+            return "user/quiz";
+        }
 
         Map<String, String> answers = new HashMap<>();
         for (QuizQuestion q : questions) {

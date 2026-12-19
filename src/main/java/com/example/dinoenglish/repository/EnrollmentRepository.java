@@ -1,5 +1,7 @@
 package com.example.dinoenglish.repository;
 
+// Ghi chú: Truy vấn và lưu thông tin ghi danh khóa học.
+
 import com.example.dinoenglish.model.*;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;

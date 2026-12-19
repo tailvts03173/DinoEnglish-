@@ -1,5 +1,7 @@
 package com.example.dinoenglish.model;
 
+// Ghi chú: Các vai trò dùng để phân quyền trong ứng dụng.
+
 public enum Role {
     ADMIN("Quản trị viên"),
     MANAGER("Quản lí nội dung"),

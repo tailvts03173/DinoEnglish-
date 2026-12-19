@@ -1,5 +1,7 @@
 package com.example.dinoenglish.controller;
 
+// Ghi chú: Phục vụ trang chủ, danh sách khóa học và các trang công khai.
+
 import com.example.dinoenglish.config.AuthInterceptor;
 import com.example.dinoenglish.model.Course;
 import com.example.dinoenglish.model.CourseLevel;

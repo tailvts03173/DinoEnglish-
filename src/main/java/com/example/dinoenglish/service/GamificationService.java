@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Cập nhật XP, cấp độ, chuỗi ngày học, huy hiệu và bảng xếp hạng.
+
 import com.example.dinoenglish.model.Badge;
 import com.example.dinoenglish.model.User;
 import com.example.dinoenglish.model.UserBadge;

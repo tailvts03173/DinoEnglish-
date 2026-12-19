@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Gửi email mã xác minh đặt lại mật khẩu qua SMTP.
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,11 +17,17 @@ public class MailService {
 
     private final JavaMailSender mailSender;
     private final String from;
+    private final String smtpUsername;
+    private final String smtpPassword;
 
     public MailService(JavaMailSender mailSender,
-                       @Value("${app.mail.from:${spring.mail.username:}}") String from) {
+                       @Value("${app.mail.from:${spring.mail.username:}}") String from,
+                       @Value("${spring.mail.username:}") String smtpUsername,
+                       @Value("${spring.mail.password:}") String smtpPassword) {
         this.mailSender = mailSender;
         this.from = from;
+        this.smtpUsername = smtpUsername;
+        this.smtpPassword = smtpPassword;
     }
 
     /** @return true nếu gửi thành công; false nếu lỗi (đã ghi log, không ném ngoại lệ ra giao diện). */
@@ -42,6 +50,9 @@ public class MailService {
             log.error("Không gửi được email đặt lại mật khẩu tới {}: {} "
                     + "(kiểm tra spring.mail.username / spring.mail.password - Gmail yêu cầu Mật khẩu ứng dụng 16 ký tự)",
                     to, e.getMessage());
+            log.error("SMTP config check (values hidden): usernameConfigured={}, passwordLength={}",
+                    smtpUsername != null && !smtpUsername.isBlank(),
+                    smtpPassword == null ? 0 : smtpPassword.length());
             return false;
         }
     }

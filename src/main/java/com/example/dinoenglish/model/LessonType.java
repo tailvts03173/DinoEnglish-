@@ -1,5 +1,7 @@
 package com.example.dinoenglish.model;
 
+// Ghi chú: Các loại bài học được hỗ trợ.
+
 public enum LessonType {
     VOCABULARY("Từ vựng", "fa-book-open", "text-success"),
     GRAMMAR("Ngữ pháp", "fa-spell-check", "text-primary"),

@@ -1,5 +1,7 @@
 package com.example.dinoenglish.model;
 
+// Ghi chú: Mô hình tài khoản người dùng và các chỉ số học tập, gamification.
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.mongodb.core.index.CompoundIndex;

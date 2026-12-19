@@ -1,5 +1,7 @@
 package com.example.dinoenglish.controller;
 
+// Ghi chú: Nhận request và điều phối các chức năng quản trị người dùng.
+
 import com.example.dinoenglish.model.Role;
 import com.example.dinoenglish.model.User;
 import com.example.dinoenglish.service.CourseService;

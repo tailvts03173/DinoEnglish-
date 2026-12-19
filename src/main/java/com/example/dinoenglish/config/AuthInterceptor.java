@@ -1,5 +1,7 @@
 package com.example.dinoenglish.config;
 
+// Ghi chú: Kiểm tra phiên đăng nhập, quyền truy cập và CSRF trước khi xử lý request.
+
 import com.example.dinoenglish.model.Role;
 import com.example.dinoenglish.model.User;
 import com.example.dinoenglish.model.UserStatus;

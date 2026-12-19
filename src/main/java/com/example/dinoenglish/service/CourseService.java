@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Chứa nghiệp vụ tạo, cập nhật, tìm kiếm và ghi danh khóa học.
+
 import com.example.dinoenglish.model.Course;
 import com.example.dinoenglish.model.CourseLevel;
 import com.example.dinoenglish.model.Enrollment;

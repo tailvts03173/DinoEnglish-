@@ -1,5 +1,7 @@
 package com.example.dinoenglish.config;
 
+// Ghi chú: Tạo dữ liệu khởi đầu như tài khoản, khóa học, bài học và huy hiệu.
+
 import com.example.dinoenglish.model.*;
 import com.example.dinoenglish.repository.*;
 import com.example.dinoenglish.util.PasswordUtil;

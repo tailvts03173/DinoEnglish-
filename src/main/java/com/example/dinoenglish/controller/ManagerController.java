@@ -1,5 +1,7 @@
 package com.example.dinoenglish.controller;
 
+// Ghi chú: Điều phối các chức năng quản lý khóa học, bài học, từ vựng, câu hỏi và tài liệu.
+
 import com.example.dinoenglish.model.*;
 import com.example.dinoenglish.service.CourseService;
 import com.example.dinoenglish.service.DocumentService;
@@ -150,8 +152,14 @@ public class ManagerController {
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khóa học!"));
             lesson.setAudioUrl(UrlUtil.safeUrl(lesson.getAudioUrl()));
             lesson.setVideoUrl(UrlUtil.safeUrl(lesson.getVideoUrl()));
-            lessonService.saveLessonFromForm(lesson, course);
-            redirectAttributes.addFlashAttribute("successMessage", "Lưu bài học thành công!");
+            Lesson saved = lessonService.saveLessonFromForm(lesson, course);
+            if (saved.getLessonType() == LessonType.QUIZ
+                    && (saved.getQuizQuestions() == null || saved.getQuizQuestions().isEmpty())) {
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Đã lưu bài kiểm tra ở trạng thái ẩn. Hãy thêm câu hỏi rồi bật hiển thị cho học viên.");
+            } else {
+                redirectAttributes.addFlashAttribute("successMessage", "Lưu bài học thành công!");
+            }
             return "redirect:/manager/courses/" + courseId + "/lessons";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Lỗi: " + friendlyError(e, null));

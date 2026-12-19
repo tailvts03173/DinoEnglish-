@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Chứa nghiệp vụ bài học và cập nhật tiến độ hoàn thành.
+
 import com.example.dinoenglish.model.*;
 import com.example.dinoenglish.repository.CourseRepository;
 import com.example.dinoenglish.repository.LessonRepository;
@@ -72,7 +74,16 @@ public class LessonService {
     }
 
     public Lesson saveLesson(Lesson lesson) {
+        deactivateEmptyQuiz(lesson);
         return lessonRepository.save(lesson);
+    }
+
+    private void deactivateEmptyQuiz(Lesson lesson) {
+        if (lesson != null
+                && lesson.getLessonType() == LessonType.QUIZ
+                && (lesson.getQuizQuestions() == null || lesson.getQuizQuestions().isEmpty())) {
+            lesson.setActive(false);
+        }
     }
 
     /**
@@ -97,6 +108,7 @@ public class LessonService {
         target.setAudioUrl(form.getAudioUrl());
         target.setVideoUrl(form.getVideoUrl());
         target.setActive(form.getActive() != null ? form.getActive() : Boolean.FALSE);
+        deactivateEmptyQuiz(target);
         Lesson saved = lessonRepository.save(target);
         saved.setCourse(course);
         return saved;

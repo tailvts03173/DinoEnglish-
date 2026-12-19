@@ -1,5 +1,7 @@
 package com.example.dinoenglish.service;
 
+// Ghi chú: Quản lý tài liệu được lưu nhúng trong khóa học.
+
 import com.example.dinoenglish.model.Course;
 import com.example.dinoenglish.model.DocumentResource;
 import com.example.dinoenglish.repository.CourseRepository;
